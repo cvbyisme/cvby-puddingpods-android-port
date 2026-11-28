@@ -25,18 +25,18 @@ jobs:
           if-no-files-found: error
       - name: Rename APK for release
         if: github.event_name != 'pull_request'
-        run: cp app/build/outputs/apk/debug/app-debug.apk puddingpods-port-0.2.0-test-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk puddingpods-port-0.3.0-test-debug.apk
       # Publish straight to a Release so the APK can be installed from a stable direct link.
       - name: Publish APK to Release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0-test
-          name: PuddingPods Port 0.2.0-test
+          tag_name: v0.3.0-test
+          name: PuddingPods Port 0.3.0-test
           prerelease: true
           body: |
             Material 3 battery and log test build.
             Connects only to a paired device whose name contains Pudding, queries GAIA battery over RFCOMM SPP every 5 seconds, and logs raw frames.
-            Battery values are shown inside this app only; no system Bluetooth metadata is written and no ANC switching yet.
-          files: puddingpods-port-0.2.0-test-debug.apk
+            Experimental LSPosed Bluetooth metadata bridge for MOONDROP Pudding. No ANC switching yet.
+          files: puddingpods-port-0.3.0-test-debug.apk
           fail_on_unmatched_files: true

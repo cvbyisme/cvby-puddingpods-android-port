@@ -67,6 +67,16 @@ class PuddingLink(private val context: Context, private val logger: SessionLogge
                             if (levels.isNotEmpty()) {
                                 logger.log("BATTERY", "左=${levels[1] ?: "未更新"} 右=${levels[2] ?: "未更新"} 盒=${levels[3] ?: "未更新"}")
                                 onUpdate("已连接 · ${device.name}", levels)
+                                if (Build.VERSION.SDK_INT >= 34) {
+                                    runCatching {
+                                        val update = android.content.Intent("dev.cvby.puddingport.BATTERY_UPDATE")
+                                            .setPackage("com.android.bluetooth")
+                                            .putExtra("address", device.address)
+                                        levels.forEach { (slot, level) -> update.putExtra("level$slot", level) }
+                                        val options = android.app.BroadcastOptions.makeBasic().setShareIdentityEnabled(true)
+                                        context.sendOrderedBroadcast(update, null, options.toBundle())
+                                    }.onFailure { logger.log("WARN", "电量广播失败: ${it.javaClass.simpleName}") }
+                                }
                             }
                         }
                     }
