@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Android 14+ restricts toggling Bluetooth for ordinary apps; UI reports the result. -->
+    <!-- BLUETOOTH_PRIVILEGED is signature|privileged; LSPosed cannot grant it. -->
+
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="PuddingPods 电量测试" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -10,5 +14,6 @@
         <meta-data android:name="xposedmodule" android:value="true"/>
         <meta-data android:name="xposeddescription" android:value="PuddingPods GAIA battery test and Material 3 UI"/>
         <meta-data android:name="xposedminversion" android:value="54"/>
+        <meta-data android:name="xposedscope" android:value="com.android.bluetooth;com.android.settings;com.google.android.settings.intelligence;com.android.systemui"/>
     </application>
 </manifest>

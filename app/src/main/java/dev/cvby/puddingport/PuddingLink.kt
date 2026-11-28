@@ -75,6 +75,7 @@ class PuddingLink(private val context: Context, private val logger: SessionLogge
                                         levels.forEach { (slot, level) -> update.putExtra("level$slot", level) }
                                         val options = android.app.BroadcastOptions.makeBasic().setShareIdentityEnabled(true)
                                         context.sendOrderedBroadcast(update, null, options.toBundle())
+                                        logger.log("INFO", "系统 metadata 广播已发送: ${levels.entries.joinToString { "${it.key}=${it.value}%" }}")
                                     }.onFailure { logger.log("WARN", "电量广播失败: ${it.javaClass.simpleName}") }
                                 }
                             }

@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private var connected by mutableStateOf(false)
     private var connecting by mutableStateOf(false)
     private var showLogs by mutableStateOf(true)
+    private var restartMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,8 +82,44 @@ class MainActivity : ComponentActivity() {
                     onConnect = { device -> logger.log("INFO", "用户选择设备 ${safeName(device)}"); link.connect(device); refreshLogs() },
                     onDisconnect = { link.disconnect(); status = "未连接"; connected = false; refreshLogs() },
                     onCopyLogs = { copyLogs(context) }, onShareLogs = { shareLogs(context) },
-                    onClearLogs = { logger.clear(); logger.log("INFO", "日志已清空"); refreshLogs() })
+                    onClearLogs = { logger.clear(); logger.log("INFO", "日志已清空"); refreshLogs() },
+                    restartMessage = restartMessage,
+                    onRestartBluetooth = { restartBluetooth() })
             }
+        }
+    }
+
+    private fun restartBluetooth() {
+        if (!::link.isInitialized) return
+        link.disconnect()
+        connected = false
+        connecting = false
+        status = "正在请求重启蓝牙…"
+        runCatching {
+            val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            if (adapter == null) {
+                restartMessage = "找不到蓝牙适配器；请到系统设置手动重启蓝牙。"
+                return
+            }
+            @Suppress("DEPRECATION")
+            val accepted = adapter.disable()
+            if (!accepted) {
+                restartMessage = "系统未接受关闭蓝牙请求；请到系统设置手动重启蓝牙。"
+                return
+            }
+            restartMessage = "正在重启蓝牙；当前 RFCOMM 连接已断开。"
+            mainHandler.postDelayed({
+                @Suppress("DEPRECATION")
+                val enabled = runCatching { adapter.enable() }.getOrDefault(false)
+                restartMessage = if (enabled) "已请求重新开启蓝牙。等系统蓝牙恢复后重新连接耳机。"
+                    else "蓝牙已请求关闭，但系统未允许自动重开；请到系统设置手动开启。"
+                status = "蓝牙重启请求已发送"
+                logger.log("INFO", restartMessage ?: "蓝牙重启请求已发送")
+                refreshDevices()
+            }, 1800)
+        }.onFailure {
+            restartMessage = "重启蓝牙失败：${it.javaClass.simpleName}；请到系统设置手动重启。"
+            logger.log("ERROR", restartMessage ?: "重启蓝牙失败")
         }
     }
 
@@ -115,14 +152,15 @@ private fun PortTheme(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PortScreen(status: String, devices: List<BluetoothDevice>, left: Int?, right: Int?, case: Int?, connected: Boolean, connecting: Boolean, logs: String, showLogs: Boolean, onToggleLogs: () -> Unit, onRefreshDevices: () -> Unit, onConnect: (BluetoothDevice) -> Unit, onDisconnect: () -> Unit, onCopyLogs: () -> Unit, onShareLogs: () -> Unit, onClearLogs: () -> Unit) {
+private fun PortScreen(status: String, devices: List<BluetoothDevice>, left: Int?, right: Int?, case: Int?, connected: Boolean, connecting: Boolean, logs: String, showLogs: Boolean, onToggleLogs: () -> Unit, onRefreshDevices: () -> Unit, onConnect: (BluetoothDevice) -> Unit, onDisconnect: () -> Unit, onCopyLogs: () -> Unit, onShareLogs: () -> Unit, onClearLogs: () -> Unit, restartMessage: String?, onRestartBluetooth: () -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text("PuddingPods · 电量测试") }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Spacer(Modifier.height(2.dp)) }
             item { ConnectionCard(status, connected, connecting, devices, onRefreshDevices, onConnect, onDisconnect) }
             item { BatteryCard(left, right, case, connected) }
+            item { RestartCard(restartMessage, onRestartBluetooth) }
             item { LogCard(logs, showLogs, onToggleLogs, onCopyLogs, onShareLogs, onClearLogs) }
-            item { Text("测试版：仅连接已配对且名称包含 Pudding 的设备。电量显示在本应用中，尚未写入系统蓝牙元数据。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 24.dp)) }
+            item { Text("测试版：连接已配对的 Pudding 耳机，通过 GAIA 查询电量，并尝试同步到系统蓝牙 metadata 与 Google 电池小组件。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 24.dp)) }
         }
     }
 }
@@ -152,6 +190,18 @@ private fun ConnectionCard(status: String, connected: Boolean, connecting: Boole
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RestartCard(message: String?, onRestartBluetooth: () -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("刷新系统蓝牙数据", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("重启蓝牙服务会短暂断开所有蓝牙设备；不会重启手机。Android 可能拒绝普通 App 控制蓝牙，此时请手动到系统设置重启。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onRestartBluetooth) { Text("重启蓝牙服务") }
+            if (message != null) Text(message, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
