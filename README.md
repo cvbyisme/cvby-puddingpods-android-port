@@ -1,32 +1,23 @@
 # cvby PuddingPods Android Port
 
-An Android/LSPosed integration project for MOONDROP PUDDING (MD-TWS-056), using its Qualcomm GAIA v4 protocol.
+Android/LSPosed integration for MOONDROP PUDDING (MD-TWS-056), using Qualcomm GAIA v4.
 
-## Status
+## 0.2.0-test live battery test
 
-Initial development scaffold only. CI builds a debug APK and runs offline protocol tests. It does **not** yet connect to the headset, publish Bluetooth metadata, or provide ANC controls. Do not install it expecting those features.
+This build adds a Material 3 UI, paired Pudding selection, Classic Bluetooth RFCOMM/SPP connection, periodic GAIA battery queries, three battery indicators, and copy/share/clear diagnostic logs. The current build displays battery in this app only; it does not write Android Bluetooth metadata and does not implement ANC. Logs include the Bluetooth address and raw GAIA payloads; inspect before sharing.
 
-## Roadmap
-
-1. Verify GAIA v4 stream framing and three-component battery response parsing.
-2. Implement and validate RFCOMM/SPP communication with the paired headset.
-3. Publish cached left/right/case battery metadata to Android Bluetooth details.
-4. Add ANC set/query controls with GAIA state readback.
-5. Validate Android 17 SettingsGoogle behavior and scope hooks narrowly to PUDDING.
+On Android 12+, grant Nearby devices / Bluetooth Connect permission. Pair MOONDROP Pudding in system Bluetooth settings, tap Refresh, then Connect. Use only while the app is open. If SPP connection fails while audio is connected, disconnect audio in system Bluetooth settings and retry.
 
 ## References
-
-- [PuddingPods project and adaptation notes](https://github.com/cvbyisme/PuddingPods)
-- [PuddingPods 3.47 GAIA framing/battery fix](https://github.com/cvbyisme/puddingpods-battery-fix)
-- [LibrePods](https://github.com/kavishdevar/aln), architecture reference only (different headset protocol)
+- [PuddingPods project/adaptation notes](https://github.com/cvbyisme/PuddingPods)
+- [3.47 GAIA framing fix](https://github.com/cvbyisme/puddingpods-battery-fix)
+- [LibrePods](https://github.com/kavishdevar/aln) (architecture only; different headset protocol)
 - [AOSP advanced Bluetooth header](https://github.com/LineageOS/android_packages_apps_Settings/blob/lineage-23.0/src/com/android/settings/bluetooth/AdvancedBluetoothDetailsHeaderController.java)
 
-The framing tests follow the public battery-fix notes: GAIA v4 total frame length is `8 + payloadLength`; PUDDING battery IDs 1/2/3 denote left/right/case. This is an independent integration project; the old APK is not bundled.
+GAIA framing uses total frame length `8 + payloadLength`; battery IDs 1/2/3 are left/right/case. Includes offline tests for split frames, concatenated frames, and invalid levels.
 
 ## Build
-
-GitHub Actions builds `app-debug.apk` and runs JVM tests. Download the artifact from the Actions run.
+GitHub Actions runs JVM tests and builds `app-debug.apk`; see Actions artifacts.
 
 ## License
-
-GPL-3.0-or-later. See `LICENSE` and preserve upstream attributions for any reused code.
+GPL-3.0-or-later. This is a development test build, not a finished system integration.
